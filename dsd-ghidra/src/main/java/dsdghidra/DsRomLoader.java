@@ -26,12 +26,10 @@ import dsdghidra.loader.DsLoaderModule;
 import dsdghidra.loader.DsMemoryRegion;
 import dsdghidra.loader.DsRomLoaderData;
 import dsdghidra.util.DsdError;
-import ghidra.app.util.Option;
 import ghidra.app.util.bin.ByteProvider;
 import ghidra.app.util.importer.MessageLog;
 import ghidra.app.util.opinion.AbstractProgramWrapperLoader;
 import ghidra.app.util.opinion.LoadSpec;
-import ghidra.framework.model.DomainObject;
 import ghidra.framework.store.LockException;
 import ghidra.program.flatapi.FlatProgramAPI;
 import ghidra.program.model.address.AddressOverflowException;
@@ -39,7 +37,6 @@ import ghidra.program.model.lang.LanguageCompilerSpecPair;
 import ghidra.program.model.listing.Program;
 import ghidra.program.model.mem.MemoryConflictException;
 import ghidra.util.exception.CancelledException;
-import ghidra.util.task.TaskMonitor;
 import org.jetbrains.annotations.NotNull;
 
 /**
@@ -67,14 +64,9 @@ public class DsRomLoader extends AbstractProgramWrapperLoader {
     }
 
     @Override
-    protected void load(
-        ByteProvider provider,
-        LoadSpec loadSpec,
-        List<Option> options,
-        Program program,
-        TaskMonitor monitor,
-        MessageLog log
-    ) throws CancelledException, IOException {
+    protected void load(Program program, ImporterSettings settings) throws CancelledException, IOException {
+        ByteProvider provider = settings.provider();
+        MessageLog log = settings.log();
         byte[] bytes = provider.readBytes(0, provider.length());
         DsdError dsdError = new DsdError();
         DsRomLoaderData data = new DsRomLoaderData();
@@ -96,7 +88,7 @@ public class DsRomLoader extends AbstractProgramWrapperLoader {
             throw new CancelledException("User clicked cancel");
         }
 
-        FlatProgramAPI api = new FlatProgramAPI(program, monitor);
+        FlatProgramAPI api = new FlatProgramAPI(program, settings.monitor());
 
         try {
             if (cpuOption == 1) {
@@ -167,18 +159,6 @@ public class DsRomLoader extends AbstractProgramWrapperLoader {
         } catch (Exception e) {
             throw new CreateLabelFailedException(e);
         }
-    }
-
-    @Override
-    public List<Option> getDefaultOptions(ByteProvider provider, LoadSpec loadSpec, DomainObject domainObject,
-        boolean isLoadIntoProgram
-    ) {
-        return super.getDefaultOptions(provider, loadSpec, domainObject, isLoadIntoProgram);
-    }
-
-    @Override
-    public String validateOptions(ByteProvider provider, LoadSpec loadSpec, List<Option> options, Program program) {
-        return super.validateOptions(provider, loadSpec, options, program);
     }
 
     private static class CreateLabelFailedException extends Exception {
